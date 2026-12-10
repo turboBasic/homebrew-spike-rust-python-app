@@ -17,8 +17,8 @@ class SpikeRustPythonApp < Formula
 
   def install
     libexec.install Dir["*"]
-    bin.write_env_script libexec/"bin/spike-rust-python-app",
-                         SPIKE_PYTHON: Formula["python@3.15"].opt_bin/"python3.15"
+    (bin/"spike-rust-python-app").write_env_script libexec/"bin/spike-rust-python-app",
+                                                   SPIKE_PYTHON: Formula["python@3.15"].opt_bin/"python3.15"
   end
 
   test do
