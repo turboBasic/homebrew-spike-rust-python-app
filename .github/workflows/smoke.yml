@@ -1,0 +1,45 @@
+name: smoke
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Homebrew/actions/setup-homebrew@61b401267256bb9c047d6d1481b176d5772a0ba7 # 2026.11.23.1
+        with:
+          core: false
+          cask: false
+
+      - run: brew tap turboBasic/spike-rust-python-app
+
+      - run: brew trust --formula turboBasic/spike-rust-python-app/spike-rust-python-app
+
+      - run: brew install --formula turboBasic/spike-rust-python-app/spike-rust-python-app
+
+      - run: brew test --formula turboBasic/spike-rust-python-app/spike-rust-python-app
+
+      - name: Smoke installed command
+        run: |
+          workdir="$(mktemp -d "${TMPDIR:-/tmp}/spike smoke.XXXXXX")"
+          trap 'rm -rf "$workdir"' EXIT
+          (
+            cd "$workdir"
+            env -i HOME="$HOME" PATH=/usr/bin:/bin "$(brew --prefix)/bin/spike-rust-python-app" --out .
+            printf 'title = "spike"\nx = [1, 2, 3, 4, 5]\ny = [1, 4, 9, 16, 25]\n' > expected.toml
+            cmp expected.toml data.toml
+            file plot.png | grep -q 'PNG image data'
+          )
+
+      - run: brew uninstall --formula spike-rust-python-app
+
+      - run: test ! -e "$(brew --prefix)/bin/spike-rust-python-app"
